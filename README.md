@@ -126,3 +126,14 @@ run.bat        One-click SQLite demo run (Option A)
 
 🎬 **Demo video:** [innovamedix-pharmora-demo.mp4](innovamedix-pharmora-demo.mp4)
 
+
+
+### Screenshots
+
+| Home | Product catalog |
+| --- | --- |
+| ![Home](screenshots/01-home.png) | ![Product catalog](screenshots/02-catalog.png) |
+| **Pharmora Assistant** | **Admin dashboard** |
+| ![Pharmora Assistant](screenshots/03-assistant.png) | ![Admin dashboard](screenshots/08-admin-dashboard.png) |
+
+All screenshots: [Home](screenshots/01-home.png) · [Catalog](screenshots/02-catalog.png) · [Assistant](screenshots/03-assistant.png) · [Login/Register](screenshots/04-login-register.png) · [Profile](screenshots/05-profile.png) · [Quote](screenshots/06-quote.png) · [Admin login](screenshots/07-admin-login.png) · [Admin dashboard](screenshots/08-admin-dashboard.png) · [Admin products](screenshots/09-admin-products.png)
