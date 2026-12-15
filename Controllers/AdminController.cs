@@ -1,34 +1,37 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.VisualStudio.Web.CodeGenerators.Mvc.Templates.BlazorIdentity.Pages.Manage;
+using Microsoft.AspNetCore.Mvc;
+using Project.Services;
 using Project.Data;
 using Project.Models;
 using System;
 using System.Linq;
-using System.Net;
-using System.Net.Mail;
 
 namespace Project.Controllers
 {
     public class AdminController : Controller
     {
         private readonly CandidateContext _context;
-        private object? email;
-        private object? password;
+        private readonly EmailService _email;
 
-        public AdminController(CandidateContext context)
+        public AdminController(CandidateContext context, EmailService email)
         {
             _context = context;
+            _email = email;
         }
+
+        private bool IsAdmin => HttpContext.Session.GetInt32("AdminId") != null;
+        private IActionResult? RequireAdmin() => IsAdmin ? null : RedirectToAction("Login");
 
         [HttpGet]
         public IActionResult Index()
         {
-           return View();
+            if (RequireAdmin() is { } r) return r;
+            return View();
         }
 
         [HttpGet]
         public IActionResult Careers()
         {
+            if (RequireAdmin() is { } r) return r;
             var careers = _context.Careers.ToList();
             return View(careers);
         }
@@ -36,6 +39,7 @@ namespace Project.Controllers
         [HttpPost]
         public IActionResult ApproveCareer(int id)
         {
+            if (RequireAdmin() is { } r) return r;
             var career = _context.Careers.Find(id);
             if (career != null)
             {
@@ -49,6 +53,7 @@ namespace Project.Controllers
         [HttpPost]
         public IActionResult RejectCareer(int id)
         {
+            if (RequireAdmin() is { } r) return r;
             var career = _context.Careers.Find(id);
             if (career != null)
             {
@@ -65,6 +70,7 @@ namespace Project.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult SendCareerEmail(int CareerId, string EmailTo, string EmailSubject, string EmailText)
         {
+            if (RequireAdmin() is { } r) return r;
             try
             {
                 var career = _context.Careers.Find(CareerId);
@@ -74,23 +80,11 @@ namespace Project.Controllers
                     return RedirectToAction("Careers");
                 }
 
-                var smtpClient = new SmtpClient("smtp.gmail.com")
+                if (!_email.TrySend(EmailTo, EmailSubject, EmailText, isHtml: true))
                 {
-                    Port = 587,
-                    Credentials = new NetworkCredential("jawadulbahar@gmail.com", "delwgxougwyvdpzi"),
-                    EnableSsl = true,
-                };
-
-                var mailMessage = new MailMessage
-                {
-                    From = new MailAddress("jawadulbahar@gmail.com", "InnovaMedix Pharmora"),
-                    Subject = EmailSubject,
-                    Body = EmailText,
-                    IsBodyHtml = true,
-                };
-
-                mailMessage.To.Add(EmailTo);
-                smtpClient.Send(mailMessage);
+                    TempData["Error"] = "Email is not configured on the server (set Email__Host / Email__From / Email__Username / Email__Password). The career record was not changed.";
+                    return RedirectToAction("Careers");
+                }
 
                 TempData["Message"] = $"Email sent to {EmailTo} successfully.";
             }
@@ -101,27 +95,11 @@ namespace Project.Controllers
 
             return RedirectToAction("Careers");
         }
-        [HttpGet]
         [HttpPost]
         public IActionResult AdminRegister(AdminLogin Admin)
         {
-            if (!_context.AdminLogins.Any(x => x.Email == "admin@gmail.com"))
-            {
-                var defaultAdmin = new AdminLogin
-                {
-                    Name = "admin",
-                    Email = "admin@gmail.com",
-                    Phone = "03123456789",
-                    Password = "admin",
-                    Address = "admin",
-                    Role = "admin",
-                    CreatedAt = DateTime.Now
-                };
-
-                _context.AdminLogins.Add(defaultAdmin);
-                _context.SaveChanges();
-            }
-
+            // New admin registrations stay "pending" until an existing admin approves them.
+            Admin.Role = "pending";
             if (ModelState.IsValid)
             {
                 Admin.CreatedAt = DateTime.Now;
@@ -146,8 +124,8 @@ namespace Project.Controllers
         public IActionResult login(string email, string password)
         {
             var Admin = _context.AdminLogins.FirstOrDefault(x =>
-                x.Email.Equals(email) && x.Password.Equals(password) 
-                && (x.Role.Equals("admin") || x.Role.Equals("subadmin"))
+                x.Email == email && x.Password == password 
+                && (x.Role == "admin" || x.Role == "subadmin")
             );
 
             if (Admin == null)
@@ -214,6 +192,7 @@ namespace Project.Controllers
         [HttpGet]
         public IActionResult ContactUs()
         {
+            if (RequireAdmin() is { } r) return r;
             var Contact = _context.Contacts.ToList();
             return View("ContactUs", Contact);
         }
@@ -221,12 +200,14 @@ namespace Project.Controllers
         [HttpGet]
         public IActionResult Products()
         {
+            if (RequireAdmin() is { } r) return r;
             return View();
         }
 
         [HttpGet]
         public IActionResult Quotes()
         {
+            if (RequireAdmin() is { } r) return r;
             var Quote = _context.Quotes.ToList();
             return View(Quote);
         }
@@ -234,6 +215,7 @@ namespace Project.Controllers
         [HttpGet]
         public IActionResult CandidateView()
         {
+            if (RequireAdmin() is { } r) return r;
             var candidates = _context.Candidates.ToList();
             return View(candidates);
         }
@@ -241,6 +223,7 @@ namespace Project.Controllers
         [HttpPost]
         public IActionResult DeleteCandidate(int id)
         {
+            if (RequireAdmin() is { } r) return r;
             var candidate = _context.Candidates.FirstOrDefault(c => c.Id == id);
             if (candidate != null)
             {
@@ -253,6 +236,7 @@ namespace Project.Controllers
 
         public IActionResult ManageAdmins()
         {
+            if (RequireAdmin() is { } r) return r;
             var pending = _context.AdminLogins.Where(a => a.Role == "pending").ToList();
             var approved = _context.AdminLogins.Where(a => a.Role == "subadmin").ToList();
 
@@ -265,6 +249,7 @@ namespace Project.Controllers
         [HttpPost]
         public IActionResult Approve(int id)
         {
+            if (RequireAdmin() is { } r) return r;
             var admin = _context.AdminLogins.Find(id);
             if (admin != null)
             {
@@ -277,6 +262,7 @@ namespace Project.Controllers
         [HttpPost]
         public IActionResult Reject(int id)
         {
+            if (RequireAdmin() is { } r) return r;
             var admin = _context.AdminLogins.Find(id);
             if (admin != null)
             {
@@ -289,6 +275,7 @@ namespace Project.Controllers
         [HttpPost]
         public IActionResult DeleteApproved(int id)
         {
+            if (RequireAdmin() is { } r) return r;
             var admin = _context.AdminLogins.Find(id);
             if (admin != null && admin.Role == "subadmin")
             {

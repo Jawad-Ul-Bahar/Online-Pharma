@@ -1,4 +1,4 @@
-﻿@using Microsoft.AspNetCore.Http
+@using Microsoft.AspNetCore.Http
 
 @{
     Layout = null;
@@ -13,7 +13,8 @@
 <head>
     <meta charset="utf-8">
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
-    <meta name="description" content="XYZ Pharmaceuticals - Leading provider of pharmaceutical products and equipment">
+    <title>InnovaMedix Pharmora</title>
+    <meta name="description" content="InnovaMedix Pharmora - Pharmaceutical products and manufacturing of pharmaceutical products and equipment">
     <meta name="keywords" content="pharmaceuticals, capsules, tablets, liquid filling, medical equipment">
 
     <!-- Favicons -->
@@ -45,7 +46,7 @@
 
     <header id="header" class="header d-flex align-items-center fixed-top">
         <div class="header-container container-fluid container-xl position-relative d-flex align-items-center justify-content-between">
-            <a href="index.html" class="logo d-flex align-items-center me-auto me-xl-0" data-aos="fade-right" data-aos-delay="100">
+            <a asp-controller="Home" asp-action="Index" class="logo d-flex align-items-center me-auto me-xl-0" data-aos="fade-right" data-aos-delay="100">
                 <svg class="my-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <g id="bgCarrier" stroke-width="0"></g>
                     <g id="tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g>
@@ -173,7 +174,7 @@
         <div class="container copyright text-center mt-4" data-aos="fade-up" data-aos-delay="500">
             <p>© <span>Copyright</span> <strong class="px-1 sitename">InnovaMedix Pharmora</strong> <span>All Rights Reserved</span></p>
             <div class="credits">
-                Designed by <a href="https://bootstrapmade.com/">Abdul Rehman</a>
+                InnovaMedix Pharmora &middot; Jawad Ul Bahar | Full-Stack AI Developer | Python &bull; React &bull; AI Automation | SQL &amp; MongoDB
             </div>
         </div>
     </footer>
@@ -204,6 +205,36 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validation-unobtrusive/3.2.12/jquery.validate.unobtrusive.min.js"></script>
 
+
+    <!-- InnovaMedix Pharmora catalog assistant -->
+    <div id="pharma-assistant" style="position:fixed;right:18px;bottom:86px;z-index:1050;font-family:inherit">
+      <button id="pa-toggle" type="button" class="btn btn-primary rounded-pill shadow px-4 py-2">Ask Pharmora Assistant</button>
+      <div id="pa-panel" class="card shadow" style="display:none;width:min(360px,92vw);margin-top:10px">
+        <div class="card-header bg-primary text-white"><strong>InnovaMedix Pharmora Assistant</strong><br><small>Answers from the live catalog. Not medical advice.</small></div>
+        <div id="pa-log" class="card-body" style="height:260px;overflow:auto;font-size:.92rem">
+          <p class="mb-2"><strong>Assistant:</strong> Hello! Ask me what products we have, or about quotes, careers and accounts.</p>
+        </div>
+        <div class="card-footer d-flex gap-2">
+          <input id="pa-input" class="form-control" placeholder="e.g. What products do you have?" />
+          <button id="pa-send" type="button" class="btn btn-primary">Send</button>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function(){
+        var panel=document.getElementById('pa-panel'),log=document.getElementById('pa-log'),
+            input=document.getElementById('pa-input');
+        document.getElementById('pa-toggle').onclick=function(){panel.style.display=panel.style.display==='none'?'block':'none';input.focus();};
+        function add(who,text){var p=document.createElement('p');p.className='mb-2';p.innerHTML='<strong>'+who+':</strong> ';p.appendChild(document.createTextNode(text));log.appendChild(p);log.scrollTop=log.scrollHeight;}
+        async function send(){var q=input.value.trim();if(!q)return;add('You',q);input.value='';
+          try{var res=await fetch('/Assistant/Ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q})});
+            var data=await res.json();add('Assistant',data.answer);
+            (data.products||[]).forEach(function(p){add('Catalog',p.name+' — '+p.category);});
+          }catch(e){add('Assistant','Sorry, I could not reach the catalog right now.');}}
+        document.getElementById('pa-send').onclick=send;
+        input.addEventListener('keydown',function(e){if(e.key==='Enter')send();});
+      })();
+    </script>
 </body>
 
 </html>

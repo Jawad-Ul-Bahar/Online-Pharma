@@ -1,4 +1,4 @@
-﻿@model Project.Models.CandidateRegistration
+@model Project.Models.CandidateRegistration
 
 <main class="main">
     <section id="profile" class="profile section pt-4">
@@ -16,7 +16,7 @@
                 <tr><th>Name</th><td>@Model.Name</td></tr>
                 <tr><th>Email</th><td>@Model.Email</td></tr>
                 <tr><th>Phone</th><td>@Model.Phone</td></tr>
-                <tr><th>Password</th><td>@Model.Password</td></tr>
+                <tr><th>Password</th><td>********</td></tr>
                 <tr><th>Address</th><td>@Model.Address</td></tr>
             </table>
 
@@ -57,8 +57,8 @@
                     </div>
 
                     <div class="col-md-6">
-                        <label>Password</label>
-                        <input type="password" name="Password" class="form-control" value="@Model.Password" required />
+                        <label>New Password</label>
+                        <input type="password" name="Password" class="form-control" placeholder="Enter a new password" required />
                     </div>
 
                     <div class="col-12">

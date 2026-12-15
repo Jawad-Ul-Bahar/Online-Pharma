@@ -1,8 +1,8 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Project.Data;
-using Project.Migrations;
 using Project.Models;
 using System;
 using System.Collections.Generic;
@@ -20,6 +20,14 @@ namespace Project.Controllers
         {
             _context = context;
             _env = env;
+        }
+
+        public override void OnActionExecuting(ActionExecutingContext context)
+        {
+            // Catalog management is admin-only; the public catalog is Home/Products.
+            if (HttpContext.Session.GetInt32("AdminId") == null)
+                context.Result = RedirectToAction("Login", "Admin");
+            base.OnActionExecuting(context);
         }
 
         // GET: Products
@@ -62,6 +70,13 @@ namespace Project.Controllers
         {
 
             string filestore = Path.Combine(_env.WebRootPath, "uploads");
+            Directory.CreateDirectory(filestore);
+            if (file == null || file.Length == 0)
+            {
+                ModelState.AddModelError("", "Please choose a product image.");
+                ViewBag.CategoryId = new SelectList(_context.Categories, "Id", "Name", products.CategoryId);
+                return View(products);
+            }
             string filename = Path.GetFileName(file.FileName);
             string filepath = Path.Combine(filestore, filename);
             using (var stream = new FileStream(filepath, FileMode.Create))

@@ -1,0 +1,7 @@
+bin/
+obj/
+.vs/
+*.user
+innovamedix-demo.db
+wwwroot/uploads/*
+!wwwroot/uploads/.gitkeep

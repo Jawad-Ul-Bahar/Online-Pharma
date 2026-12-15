@@ -3,8 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Project.Data;
 using Project.Models;
 using System.Diagnostics;
-using System.Net;
-using System.Net.Mail;
+using Project.Services;
 using System.Threading.Tasks;
 
 namespace Project.Controllers
@@ -13,18 +12,19 @@ namespace Project.Controllers
     {
         private readonly CandidateContext _context;
         private readonly IWebHostEnvironment _env;
+        private readonly EmailService _email;
 
-        public HomeController(CandidateContext context, IWebHostEnvironment env)
+        public HomeController(CandidateContext context, IWebHostEnvironment env, EmailService email)
         {
             _context = context;
             _env = env;
+            _email = email;
         }
 
         public IActionResult Index() => View();
 
         public IActionResult About() => View();
 
-        [HttpPost]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public IActionResult Create(CandidateRegistration candidate)
@@ -96,7 +96,7 @@ public IActionResult Quoteus(Quote quotes)
         [HttpPost]
         public IActionResult Profile(string email, string password)
         {
-            var candidate = _context.Candidates.FirstOrDefault(x => x.Email.Equals(email) && x.Password.Equals(password));
+            var candidate = _context.Candidates.FirstOrDefault(x => x.Email == email && x.Password == password);
             if (candidate == null)
             {
                 ViewBag.Message = "Invalid Email or Password";
@@ -167,6 +167,13 @@ public IActionResult Quoteus(Quote quotes)
 public async Task<IActionResult> Careers(CareerRequest request, IFormFile file)
 {
 
+    var candidateIdCheck = HttpContext.Session.GetInt32("CandidateId");
+    if (candidateIdCheck == null) return RedirectToAction("Login");
+    if (file == null || file.Length == 0)
+    {
+        TempData["Message"] = "Please attach your resume file.";
+        return RedirectToAction("Careers");
+    }
     string filestore = Path.Combine(_env.WebRootPath, "uploads");
     Directory.CreateDirectory(filestore);
 
@@ -201,107 +208,20 @@ public async Task<IActionResult> Careers(CareerRequest request, IFormFile file)
             return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
         }
 
-        private void SendAcknowledgementEmail(string toEmail, string userName)
-        {
-            var fromEmail = "jawadulbahar@gmail.com";
-            var fromPassword = "delwgxougwyvdpzi";
+        private void SendAcknowledgementEmail(string toEmail, string userName) =>
+            _email.TrySend(toEmail, "Thank you for contacting us",
+                $"Dear {userName},\n\nThank you for contacting us.\nOur team will contact you soon.\n\nRegards,\nInnovaMedix Pharmora Team");
 
-            var message = new MailMessage();
-            message.From = new MailAddress(fromEmail, "InnovaMedix Pharmora");
-            message.To.Add(toEmail);
-            message.Subject = "Thank you for contacting us";
-            message.Body = $"Dear {userName},\n\nThank you for contacting us.\nOur team will contact you soon.\n\nRegards,\nPharma Team";
+        private void SendAdminNotificationEmail(Contact contact) =>
+            _email.TrySend(_email.AdminTo, $"New Contact Message from {contact.Name}",
+                $"New contact form submission:\nName: {contact.Name}\nEmail: {contact.Email}\nSubject: {contact.Subject}\nMessage:\n{contact.Message}");
 
-            var smtp = new SmtpClient("smtp.gmail.com", 587)
-            {
-                Credentials = new NetworkCredential(fromEmail, fromPassword),
-                EnableSsl = true
-            };
+        private void SendQuoteAcknowledgementEmail(string toEmail, string userName) =>
+            _email.TrySend(toEmail, "Thank you for your quote request",
+                $"Dear {userName},\n\nThank you for submitting your quote request.\nOur team will contact you soon.\n\nRegards,\nInnovaMedix Pharmora Team");
 
-            smtp.Send(message);
-        }
-
-        private void SendAdminNotificationEmail(Contact contact)
-        {
-            var fromEmail = "jawadulbahar@gmail.com";
-            var fromPassword = "delwgxougwyvdpzi";
-            var toEmail = "jawadulbahar@gmail.com";
-
-            var messageBody = $@"
-            New contact form submission:
-            Name: {contact.Name}
-            Email: {contact.Email}
-            Subject: {contact.Subject}
-            Message:
-            {contact.Message}";
-
-            var message = new MailMessage();
-            message.From = new MailAddress(fromEmail, "Pharma Contact Form");
-            message.To.Add(toEmail);
-            message.Subject = $"New Contact Message from {contact.Name}";
-            message.Body = messageBody;
-
-            var smtp = new SmtpClient("smtp.gmail.com", 587)
-            {
-                Credentials = new NetworkCredential(fromEmail, fromPassword),
-                EnableSsl = true
-            };
-
-            smtp.Send(message);
-        }
-
-        private void SendQuoteAcknowledgementEmail(string toEmail, string userName)
-        {
-            var fromEmail = "jawadulbahar@gmail.com";
-            var fromPassword = "delwgxougwyvdpzi";
-
-            var message = new MailMessage();
-            message.From = new MailAddress(fromEmail, "Pharma Team");
-            message.To.Add(toEmail);
-            message.Subject = "Thank you for your quote request";
-            message.Body = $"Dear {userName},\n\nThank you for submitting your quote request.\nOur team will contact you soon.\n\nRegards,\nPharma Team";
-
-            var smtp = new SmtpClient("smtp.gmail.com", 587)
-            {
-                Credentials = new NetworkCredential(fromEmail, fromPassword),
-                EnableSsl = true
-            };
-
-            smtp.Send(message);
-        }
-
-        private void SendQuoteNotificationToAdmin(Quote quote)
-        {
-            var fromEmail = "jawadulbahar@gmail.com";
-            var fromPassword = "delwgxougwyvdpzi";
-            var toEmail = "jawadulbahar@gmail.com";
-
-            var messageBody = $@"
-            New Quote Request:
-            Full Name: {quote.Full_Name}
-            Company Name: {quote.Company_Name}
-            Address: {quote.Address}
-            City: {quote.City}
-            State: {quote.State}
-            Postal Code: {quote.Postal_Code}
-            Country: {quote.Country}
-            Email Address: {quote.Email}
-            Phone: {quote.Phone}
-            Comments: {quote.Comments}";
-
-            var message = new MailMessage();
-            message.From = new MailAddress(fromEmail, "Pharma Quote Form");
-            message.To.Add(toEmail);
-            message.Subject = $"New Quote Request from {quote.Full_Name}";
-            message.Body = messageBody;
-
-            var smtp = new SmtpClient("smtp.gmail.com", 587)
-            {
-                Credentials = new NetworkCredential(fromEmail, fromPassword),
-                EnableSsl = true
-            };
-
-            smtp.Send(message);
-        }
+        private void SendQuoteNotificationToAdmin(Quote quote) =>
+            _email.TrySend(_email.AdminTo, $"New Quote Request from {quote.Full_Name}",
+                $"New Quote Request:\nFull Name: {quote.Full_Name}\nCompany Name: {quote.Company_Name}\nCity: {quote.City}\nCountry: {quote.Country}\nEmail Address: {quote.Email}\nPhone: {quote.Phone}\nComments: {quote.Comments}");
     }
 }

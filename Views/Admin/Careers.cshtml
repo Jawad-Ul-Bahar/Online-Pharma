@@ -1,4 +1,4 @@
-﻿@model List<Project.Models.CareerRequest>
+@model List<Project.Models.CareerRequest>
 
 @{
     Layout = "~/Views/Shared/_AdminLayout.cshtml";
@@ -197,7 +197,7 @@
                         </div>
                         <div class="mb-3">
                             <label>Message</label>
-                            <textarea name="EmailText" class="form-control" rows="5">@($"Dear {c.Name},\n\nWe are pleased to invite you for an interview for the {c.JobPosition} position.\n\nPlease confirm your availability.\n\nRegards,\nXYZ Pharmaceuticals")</textarea>
+                            <textarea name="EmailText" class="form-control" rows="5">@($"Dear {c.Name},\n\nWe are pleased to invite you for an interview for the {c.JobPosition} position.\n\nPlease confirm your availability.\n\nRegards,\nInnovaMedix Pharmora")</textarea>
                         </div>
                         <div class="text-end">
                             <button type="submit" class="btn btn-primary">Send</button>
