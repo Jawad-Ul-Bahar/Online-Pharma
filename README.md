@@ -124,7 +124,7 @@ run.bat        One-click SQLite demo run (Option A)
 
 ## Demo
 
-🎬 **Demo video:** [innovamedix-pharmora-demo.mp4](innovamedix-pharmora-demo.mp4)
+🎬 **Demo video:** [innovamedix-pharmora-demo-v2.mp4](innovamedix-pharmora-demo-v2.mp4)
 
 
 
