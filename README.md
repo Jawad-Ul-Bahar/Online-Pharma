@@ -121,3 +121,8 @@ run.bat        One-click SQLite demo run (Option A)
 ---
 
 **Jawad Ul Bahar | Full-Stack AI Developer | Python • React • AI Automation | SQL & MongoDB**
+
+## Demo
+
+🎬 **Demo video:** [innovamedix-pharmora-demo.mp4](innovamedix-pharmora-demo.mp4)
+
